@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flippy Air Adventure</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a2436;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #fff;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: linear-gradient(180deg, #4fa8f6 0%, #9fd8ff 100%);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* TOP HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+      gap: 8px;
+    }
+
+    .hud-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      background: linear-gradient(180deg, #9c6a3c 0%, #6e4522 100%);
+      border: 2.5px solid #f7c948;
+      border-radius: 16px;
+      padding: 2px 10px 2px 28px;
+      min-width: 82px;
+      height: 28px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25), inset 0 2px 2px rgba(255, 255, 255, 0.25);
+      font-weight: 800;
+      font-size: 13px;
+      color: #fff;
+      text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.6);
+      justify-content: flex-end;
+    }
+
+    .pill-icon {
+      position: absolute;
+      left: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35));
+    }
+
+    .coin-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff3a1 0%, #f5b915 55%, #c77d08 100%);
+      border: 2px solid #fff0a8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #7a4500;
+      font-weight: 900;
+      font-size: 14px;
+      text-shadow: none;
+    }
+
+    .gem-badge {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    /* Health Bar */
+    .hp-bar-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding-left: 14px;
+    }
+
+    .hp-heart {
+      position: absolute;
+      left: -4px;
+      z-index: 2;
+      font-size: 22px;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35));
+    }
+
+    .hp-track {
+      width: 108px;
+      height: 18px;
+      background: #4e2b18;
+      border: 2.5px solid #f7c948;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.25);
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(180deg, #ff6b6b 0%, #e02424 60%, #b91c1c 100%);
+      border-radius: 8px;
+      transition: width 0.2s ease;
+    }
+
+    /* Center Score & Level Bar */
+    .score-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .score-pill {
+      display: flex;
+      align-items: center;
+      background: linear-gradient(180deg, #a67241 0%, #734824 100%);
+      border: 2.5px solid #f7c948;
+      border-radius: 16px;
+      padding: 2px 6px 2px 14px;
+      gap: 8px;
+      height: 30px;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.25);
+    }
+
+    .score-val {
+      font-weight: 900;
+      font-size: 15px;
+      min-width: 52px;
+      text-align: center;
+      text-shadow: 0 1.5px 0 rgba(0,0,0,0.6);
+    }
+
+    .mult-badge {
+      background: linear-gradient(180deg, #ffe259 0%, #f5a623 100%);
+      color: #5c2d00;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 1px 8px;
+      border-radius: 10px;
+      border: 1.5px solid #fff3b0;
+      text-shadow: none;
+    }
+
+    .level-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 2px 8px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.25);
+    }
+
+    .level-tag {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #fde68a;
+    }
+
+    .level-track {
+      width: 90px;
+      height: 7px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .level-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #34d399, #fbbf24);
+      border-radius: 6px;
+      transition: width 0.15s linear;
+    }
+
+    /* HUD Action Buttons */
+    .hud-btn {
+      pointer-events: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid #fff3b0;
+      background: linear-gradient(180deg, #ffd54f 0%, #f59e0b 100%);
+      color: #6b3400;
+      font-weight: 900;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.28);
+      transition: transform 0.1s;
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Active Powerups Strip */
+    #powerup-strip {
+      position: absolute;
+      top: 76px;
+      left: 12px;
+      display: flex;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .pu-chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid #38bdf8;
+      border-radius: 12px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* Boss HP Bar */
+    #boss-hud {
+      position: absolute;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    .boss-name {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fef08a;
+      text-shadow: 0 2px 3px rgba(0,0,0,0.8);
+      letter-spacing: 0.6px;
+    }
+
+    .boss-track {
+      width: 210px;
+      height: 14px;
+      background: #3b0764;
+      border: 2px solid #f43f5e;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    }
+
+    .boss-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f43f5e, #fb923c);
+      transition: width 0.12s linear;
+    }
+
+    /* BOTTOM BAR: Special Dash Meter + Touch Controls */
+    #bottom-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .dash-meter-btn {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      background: none;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      padding-left: 18px;
+    }
+
+    .dash-orb {
+      position: absolute;
+      left: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e2e8f0 0%, #64748b 60%, #1e293b 100%);
+      border: 2.5px solid #f7c948;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      z-index: 2;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .dash-meter-btn.ready .dash-orb {
+      background: radial-gradient(circle at 35% 30%, #fef08a 0%, #38bdf8 60%, #0284c7 100%);
+      box-shadow: 0 0 14px #38bdf8;
+      animation: pulseOrb 0.9s infinite alternate;
+    }
+
+    @keyframes pulseOrb {
+      from { transform: scale(1); }
+      to { transform: scale(1.12); }
+    }
+
+    .dash-track {
+      width: 112px;
+      height: 20px;
+      background: #4e2b18;
+      border: 2.5px solid #f7c948;
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 2px;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.28);
+    }
+
+    .dash-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #38bdf8, #a5f3fc);
+      border-radius: 8px;
+      transition: width 0.12s linear;
+    }
+
+    .dash-label {
+      position: absolute;
+      left: 44px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+      pointer-events: none;
+    }
+
+    .touch-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.85);
+      font-weight: 900;
+      font-size: 12px;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.32);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+      transition: transform 0.08s;
+      line-height: 1.1;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(3px);
+    }
+
+    .btn-flap {
+      background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+    }
+
+    .btn-shoot {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    }
+
+    .btn-autofire {
+      width: auto;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 16px;
+      font-size: 11px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 2px solid #94a3b8;
+    }
+
+    .btn-autofire.active {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border-color: #bbf7d0;
+    }
+
+    /* OVERLAY MODALS */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 16px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fffdf5 0%, #fef3c7 100%);
+      color: #3b1f0b;
+      border: 4px solid #f59e0b;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.45);
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: 30px;
+      font-weight: 900;
+      background: linear-gradient(180deg, #ec4899 0%, #be185d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 0 rgba(255,255,255,0.9));
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      font-weight: 600;
+      color: #78350f;
+      margin-bottom: 14px;
+    }
+
+    .wallet-bar {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 14px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .wallet-item {
+      background: #78350f;
+      color: #fef3c7;
+      padding: 4px 12px;
+      border-radius: 14px;
+      border: 2px solid #fbbf24;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .lvl-btn {
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 2.5px solid #d97706;
+      background: #fffbeb;
+      color: #78350f;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .lvl-btn.selected {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      color: #451a03;
+      border-color: #92400e;
+      transform: scale(1.04);
+    }
+
+    .lvl-btn.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: #e5e7eb;
+      border-color: #9ca3af;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #fff;
+      border: 3px solid #a7f3d0;
+      border-radius: 16px;
+      padding: 10px 22px;
+      font-weight: 900;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #065f46;
+      transition: transform 0.08s;
+    }
+
+    .primary-btn:active {
+      transform: translateY(3px);
+    }
+
+    .secondary-btn {
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+      color: #fff;
+      border: 3px solid #bfdbfe;
+      border-radius: 16px;
+      padding: 10px 18px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #1e40af;
+    }
+
+    .secondary-btn:active {
+      transform: translateY(3px);
+    }
+
+    .shop-btn {
+      background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+      color: #fff;
+      border: 3px solid #fbcfe8;
+      border-radius: 16px;
+      padding: 10px 18px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #9d174d;
+    }
+
+    .shop-btn:active {
+      transform: translateY(3px);
+    }
+
+    .controls-hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #92400e;
+      background: rgba(251, 191, 36, 0.22);
+      padding: 8px 10px;
+      border-radius: 12px;
+      line-height: 1.45;
+    }
+
+    /* Shop Tabs & Cards */
+    .shop-tabs {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      padding: 6px 14px;
+      border-radius: 12px;
+      border: 2px solid #d97706;
+      background: #fffbeb;
+      color: #78350f;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #f59e0b;
+      color: #fff;
+    }
+
+    .shop-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .shop-card {
+      background: #fff;
+      border: 2px solid #fcd34d;
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .shop-card h4 {
+      font-size: 13px;
+      font-weight: 900;
+      color: #451a03;
+    }
+
+    .shop-card p {
+      font-size: 11px;
+      color: #78350f;
+    }
+
+    .buy-btn {
+      width: 100%;
+      padding: 6px;
+      border-radius: 10px;
+      border: none;
+      background: #f59e0b;
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .buy-btn.equipped {
+      background: #10b981;
+    }
+
+    .buy-btn:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .stat-box {
+      background: #fff;
+      border: 2px solid #fcd34d;
+      border-radius: 12px;
+      padding: 8px 4px;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 11px;
+      color: #92400e;
+      font-weight: 700;
+    }
+
+    .stat-box strong {
+      font-size: 18px;
+      color: #451a03;
+      font-weight: 900;
+    }
+
+    #toast {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.88);
+      color: #fde047;
+      padding: 6px 14px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 800;
+      border: 1.5px solid #fbbf24;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    #toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 520px) {
+      .pill { min-width: 68px; font-size: 12px; height: 25px; }
+      .hp-track { width: 84px; height: 15px; }
+      .score-pill { height: 26px; padding: 2px 5px 2px 10px; }
+      .score-val { font-size: 13px; min-width: 40px; }
+      .level-track { width: 62px; }
+      .ctrl-btn { width: 50px; height: 50px; font-size: 11px; }
+      .shop-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- TOP HUD -->
+    <div id="hud">
+      <div class="hud-col">
+        <div class="pill">
+          <div class="pill-icon"><div class="coin-badge">$</div></div>
+          <span id="hud-coins">0</span>
+        </div>
+        <div class="hp-bar-wrap">
+          <span class="hp-heart">❤️</span>
+          <div class="hp-track"><div class="hp-fill" id="hud-hp"></div></div>
+        </div>
+      </div>
+
+      <div class="score-center">
+        <div class="score-pill">
+          <span class="score-val" id="hud-score">0</span>
+          <span class="mult-badge" id="hud-mult">x1</span>
+        </div>
+        <div class="level-progress-wrap" id="level-progress-wrap">
+          <span class="level-tag" id="hud-level-tag">LVL 1</span>
+          <div class="level-track"><div class="level-fill" id="hud-level-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-row">
+        <div class="pill" style="min-width: 66px;">
+          <div class="pill-icon"><div class="gem-badge">💎</div></div>
+          <span id="hud-gems">0</span>
+        </div>
+        <button class="hud-btn" id="btn-mute" title="Toggle Sound">🔊</button>
+        <button class="hud-btn" id="btn-pause" title="Pause">⏸</button>
+      </div>
+    </div>
+
+    <div id="powerup-strip"></div>
+
+    <div id="boss-hud">
+      <div class="boss-name" id="boss-name">KING SPIKY</div>
+      <div class="boss-track"><div class="boss-fill" id="boss-hp-fill"></div></div>
+    </div>
+
+    <!-- BOTTOM HUD -->
+    <div id="bottom-hud">
+      <button class="dash-meter-btn" id="btn-dash" title="Turbo Dash (Shift / E)">
+        <div class="dash-orb">⚡</div>
+        <div class="dash-track"><div class="dash-fill" id="hud-dash-fill"></div></div>
+        <span class="dash-label" id="hud-dash-label">DASH</span>
+      </button>
+
+      <div class="touch-controls">
+        <button class="ctrl-btn btn-autofire active" id="btn-autofire">AUTO: ON</button>
+        <button class="ctrl-btn btn-shoot" id="btn-shoot">🔥<span>FIRE</span></button>
+        <button class="ctrl-btn btn-flap" id="btn-flap">🪽<span>FLAP</span></button>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- START / LEVEL SELECT MODAL -->
+    <div class="overlay" id="menu-overlay">
+      <div class="modal-card">
+        <div class="game-title">Flippy Air Adventure</div>
+        <div class="subtitle">5 Air Levels • Boss Fights • Upgrades • Endless Mode</div>
+
+        <div class="wallet-bar">
+          <div class="wallet-item">🪙 <span id="menu-coins">0</span></div>
+          <div class="wallet-item">💎 <span id="menu-gems">0</span></div>
+          <div class="wallet-item">🏆 <span id="menu-best">0</span></div>
+        </div>
+
+        <div style="font-size:12px; font-weight:800; color:#78350f; margin-bottom:6px;">SELECT AIR LEVEL</div>
+        <div class="level-grid" id="level-grid"></div>
+
+        <div class="btn-row">
+          <button class="primary-btn" id="btn-play-level">▶ PLAY LEVEL</button>
+          <button class="secondary-btn" id="btn-play-endless">∞ ENDLESS</button>
+          <button class="shop-btn" id="btn-open-shop
